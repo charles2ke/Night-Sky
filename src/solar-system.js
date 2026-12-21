@@ -2,6 +2,7 @@
 // (relative sizes and orbital distances) drawn from data/planets.json, plus a
 // card with a photograph and the numbers for each planet.
 import { buildFacts, buildFigure, el, svgEl } from './commons.js';
+import { buildPlanetViewer } from './planet-viewer.js';
 
 const SIZE_VIEW = { width: 1000, height: 260 };
 const ORBIT_VIEW = { width: 1000, height: 150 };
@@ -152,6 +153,7 @@ export function renderSolarSystem(data, container) {
 
   const body = el('div', 'solar-system-body');
   body.append(el('p', 'section-intro', data.intro));
+  body.append(buildPlanetViewer(data.planets));
 
   const sizes = el('figure', 'diagram');
   sizes.append(el('figcaption', 'diagram-title', 'The planets to scale with each other'));
