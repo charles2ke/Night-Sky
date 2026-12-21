@@ -112,6 +112,42 @@ test('shows our planets graphically under the Milky Way', async ({ page }) => {
   await page.screenshot({ path: `${SCREENSHOT_DIR}/solar-system.png`, fullPage: true });
 });
 
+test('the 3D explorer rotates the selected planet and pauses for manual control', async ({ page }) => {
+  const viewer = page.locator('.planet-viewer');
+  const canvas = viewer.locator('canvas');
+  const angle = viewer.getByRole('slider');
+  const image = () => canvas.evaluate((node) => node.toDataURL());
+  await viewer.getByRole('button', { name: 'Pause rotation' }).click();
+  await expect(viewer.getByRole('option')).toHaveCount(8);
+  await expect(canvas).toHaveAccessibleName('3D model of Saturn');
+  const saturn = await image();
+  await viewer.screenshot({ path: `${SCREENSHOT_DIR}/planet-viewer.png` });
+
+  await viewer.getByRole('combobox').selectOption('earth');
+  await expect(canvas).toHaveAccessibleName('3D model of Earth');
+  const earth = await image();
+  expect(earth !== saturn).toBe(true);
+  await viewer.getByRole('button', { name: 'Play rotation' }).click();
+  await expect.poll(async () => (await image()) !== earth).toBe(true);
+  await angle.press('Home');
+  await expect(viewer.getByRole('button')).toHaveText('Play rotation');
+  await expect(angle).toHaveValue('0');
+  const initial = await image();
+  await angle.press('PageUp');
+  expect((await image()) !== initial).toBe(true);
+  await angle.press('End');
+  expect((await image()) === initial).toBe(true);
+});
+
+test('the 3D explorer starts paused with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  const viewer = page.locator('.planet-viewer');
+  await viewer.scrollIntoViewIfNeeded();
+  await expect(viewer.getByRole('button')).toHaveText('Play rotation');
+  await expect(viewer.getByRole('slider')).toHaveValue('0');
+});
+
 test('a deep link from another page scrolls to the planets', async ({ page }) => {
   await page.goto('/black-holes.html');
   await page.click('.sub-nav a[href="./galaxies.html#solar-system"]');
