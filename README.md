@@ -39,7 +39,9 @@ Two sub-sections hang off the galaxies:
   Solar System from `data/planets.json`: an SVG diagram of the eight planets to scale with each
   other and with the limb of the Sun, a second diagram of their average distances from the Sun on a
   square-root scale, and a photograph and fact sheet for every planet. Rendered by
-  `src/solar-system.js`.
+  `src/solar-system.js`. In the 3D explorer, select a planet and use the slider to rotate it
+  manually or press Play/Pause to control its spin. Rotation starts paused if you prefer reduced
+  motion. The models use illustrative surfaces, sizes and speeds, not observational data.
 - **Black holes** — see below.
 
 ## Black holes page
