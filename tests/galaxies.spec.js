@@ -109,6 +109,11 @@ test('shows our planets graphically under the Milky Way', async ({ page }) => {
   await expect(earth).toContainText('6,371 km');
   await expect(earth).toContainText('the Moon');
 
+  // Moon counts follow NASA's latest tallies.
+  const saturn = page.locator('#saturn');
+  await saturn.locator('summary').click();
+  await expect(saturn).toContainText('293 confirmed');
+
   await page.screenshot({ path: `${SCREENSHOT_DIR}/solar-system.png`, fullPage: true });
 });
 

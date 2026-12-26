@@ -58,6 +58,13 @@ test('events update when the date changes', async ({ page }) => {
   await expect(page.locator('#events-list')).not.toContainText('Explorer 1 reaches orbit');
 });
 
+test('includes recent space milestones', async ({ page }) => {
+  await generate(page, '2026-04-01');
+  await expect(page.locator('#on-this-day-heading')).toHaveText('On this day — 1 April');
+  await expect(page.locator('#events-list')).toContainText('Artemis II launches');
+  await expect(page.locator('#events-list .event-year').first()).toHaveText('2026');
+});
+
 test('events after the chosen date are not shown', async ({ page }) => {
   await generate(page, '1960-07-20');
   await expect(page.locator('#events-list')).not.toContainText('Apollo 11 lands on the Moon');
