@@ -221,7 +221,7 @@
       "constellation": "Ophiuchus",
       "galaxy": "The Milky Way",
       "discovery": "Announced in 2022 from Gaia astrometry",
-      "summary": "The nearest known black hole. It is dark and quiet — no gas is falling in — and was found purely from the wobble it imposes on a Sun-like star that orbits it every 186 days.",
+      "summary": "The nearest known black hole until December 2026, when Gaia's fourth data release revealed closer ones, such as Gaia BH21 about 650 light-years away. It is dark and quiet — no gas is falling in — and was found purely from the wobble it imposes on a Sun-like star that orbits it every 186 days.",
       "image": {
         "file": "Artist's impression of a black hole and its companion star.jpg",
         "width": 900,
@@ -242,7 +242,7 @@
       "constellation": "Aquila",
       "galaxy": "The Milky Way",
       "discovery": "Announced in 2024 from Gaia data",
-      "summary": "The most massive stellar black hole known in our galaxy, and the second closest. Its companion is an ancient, metal-poor giant star, which suggests the black hole formed from one of the first generations of massive stars.",
+      "summary": "The most massive stellar black hole known in our galaxy until December 2026, when Gaia's fourth data release found the 37 M☉ Gaia BH15. Its companion is an ancient, metal-poor giant star, which suggests the black hole formed from one of the first generations of massive stars.",
       "image": {
         "file": "Artist's impression of the Gaia BH3 system.jpg",
         "width": 900,

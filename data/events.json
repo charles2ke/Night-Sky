@@ -132,6 +132,15 @@
     { "date": "2011-03-11", "category": "history", "title": "Tōhoku earthquake and tsunami", "description": "Japan's largest recorded earthquake triggered the Fukushima nuclear accident." },
     { "date": "1952-12-05", "category": "history", "title": "The Great Smog of London", "description": "Five days of lethal smog led to the first Clean Air Act." },
     { "date": "1859-09-02", "category": "science", "title": "The Carrington Event", "description": "The strongest recorded solar storm set telegraph lines sparking and lit aurorae near the tropics." },
-    { "date": "1989-03-13", "category": "science", "title": "Quebec blackout by solar storm", "description": "A geomagnetic storm knocked out power to six million people for nine hours." }
+    { "date": "1989-03-13", "category": "science", "title": "Quebec blackout by solar storm", "description": "A geomagnetic storm knocked out power to six million people for nine hours." },
+    { "date": "2021-02-18", "category": "space", "title": "Perseverance lands on Mars", "description": "NASA's rover touched down in Jezero Crater to search for signs of ancient life, carrying the Ingenuity helicopter." },
+    { "date": "2021-12-25", "category": "space", "title": "James Webb Space Telescope launched", "description": "The largest space telescope ever built lifted off from French Guiana on an Ariane 5." },
+    { "date": "2022-05-12", "category": "science", "title": "First image of the Milky Way's black hole", "description": "The Event Horizon Telescope revealed the glowing ring around Sagittarius A*." },
+    { "date": "2022-07-12", "category": "space", "title": "Webb's first full-colour images", "description": "The James Webb Space Telescope's first science images showed galaxies, nebulae and an exoplanet atmosphere." },
+    { "date": "2022-09-26", "category": "space", "title": "DART hits an asteroid", "description": "NASA deliberately crashed a spacecraft into Dimorphos and shortened its orbit, the first test of planetary defence." },
+    { "date": "2023-08-23", "category": "space", "title": "Chandrayaan-3 lands near the lunar south pole", "description": "India became the fourth country to soft-land on the Moon, and the first near its south pole." },
+    { "date": "2025-06-23", "category": "science", "title": "Rubin Observatory's first images", "description": "The Vera C. Rubin Observatory in Chile released its first look at the sky ahead of a ten-year survey." },
+    { "date": "2026-04-01", "category": "space", "title": "Artemis II launches", "description": "Four astronauts flew around the Moon, the first crewed lunar mission since 1972, travelling farther from Earth than anyone before." },
+    { "date": "2026-12-02", "category": "science", "title": "Gaia's fourth data release", "description": "ESA's Gaia mission published its largest map of the Milky Way, including 23 newly found dormant black holes." }
   ]
 }
