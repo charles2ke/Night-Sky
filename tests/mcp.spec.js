@@ -28,8 +28,20 @@ test('MCP server exposes its tools and validates inputs', async () => {
     }
 
     for (const [name, args] of [
-      ['resolve_place', { query: 'x'.repeat(121) }],
-      ['galaxies', { query: 'x'.repeat(121) }],
+      ['resolve_place', { query: '28.4595, 77.0266'.padEnd(120) }],
+      ['galaxies', { query: 'Andromeda'.padEnd(120) }],
+      ['moon_phase', { ...location, place: 'x'.repeat(120) }],
+      ['moon_phase', { ...location, timezone: 'x'.repeat(100) }],
+    ]) {
+      const result = await client.callTool({ name, arguments: args });
+      expect(result.isError, name).not.toBeTruthy();
+    }
+
+    for (const [name, args] of [
+      ['resolve_place', { query: '28.4595, 77.0266'.padEnd(121) }],
+      ['galaxies', { query: 'Andromeda'.padEnd(121) }],
+      ['moon_phase', { ...location, place: 'x'.repeat(121) }],
+      ['moon_phase', { ...location, timezone: 'x'.repeat(101) }],
       ['moon_phase', { ...location, latitude: 91 }],
     ]) {
       const result = await client.callTool({ name, arguments: args });
