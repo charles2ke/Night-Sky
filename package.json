@@ -30,21 +30,23 @@
     "night-sky"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "start": "npx --yes http-server . -p 4173 -c-1",
+    "start": "http-server . -a 127.0.0.1 -p 4173 -c-1",
     "mcp": "node mcp/server.js",
-    "test": "playwright test"
+    "test": "playwright test",
+    "lint": "for file in mcp/*.js src/*.js tests/*.js playwright.config.js; do node --check \"$file\" || exit 1; done"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1"
+    "@playwright/test": "1.66.1",
+    "http-server": "14.1.1"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "zod": "^4.6.7"
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
   }
 }

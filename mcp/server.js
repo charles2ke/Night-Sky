@@ -57,12 +57,14 @@ const angleDiff = (a, b) => ((((a - b) % 360) + 540) % 360) - 180;
 const locationShape = {
   place: z
     .string()
+    .max(120)
     .optional()
     .describe('Place name (e.g. "Al Ain, UAE") or raw coordinates ("-24.5, -69.25")'),
   latitude: z.number().min(-90).max(90).optional().describe('Latitude in degrees, north positive'),
   longitude: z.number().min(-180).max(180).optional().describe('Longitude in degrees, east positive'),
   timezone: z
     .string()
+    .max(100)
     .optional()
     .describe('IANA time zone for the local time; defaults to the place time zone, then to a longitude estimate'),
 };
@@ -158,7 +160,7 @@ server.registerTool(
     title: 'Resolve a place',
     description:
       'Resolve a place name or a "latitude, longitude" string to coordinates, time zone and population, using the same geocoder as the web app.',
-    inputSchema: { query: z.string().min(1).describe('Place name or "latitude, longitude"') },
+    inputSchema: { query: z.string().min(1).max(120).describe('Place name or "latitude, longitude"') },
   },
   async ({ query }) => jsonResult({ place: describeLocation(await resolvePlace(query)) })
 );
@@ -372,7 +374,7 @@ server.registerTool(
     description:
       'The galaxies covered by the site: the whole list, or the facts, summary and image credits for the one whose name matches a query.',
     inputSchema: {
-      query: z.string().optional().describe('Galaxy name or part of one, e.g. "Andromeda"; omit to list every galaxy'),
+      query: z.string().max(120).optional().describe('Galaxy name or part of one, e.g. "Andromeda"; omit to list every galaxy'),
     },
   },
   async (args) => {
