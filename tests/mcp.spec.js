@@ -11,6 +11,18 @@ test('MCP server exposes its tools and validates inputs', async () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'eclipses', 'galaxies', 'moon_phase', 'on_this_day', 'resolve_place', 'sky_snapshot', 'visible_constellations',
     ]);
+    for (const tool of tools) {
+      expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
+      expect(tool.description, tool.name).toContain('Returns a JSON object with key');
+    }
+    const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
+    for (const name of ['moon_phase', 'sky_snapshot', 'visible_constellations']) {
+      expect(byName[name].description, name).toContain('Provide either place name OR both latitude and longitude');
+      expect(byName[name].description, name).toContain('try providing raw coordinates');
+    }
+    const snapshotInput = byName.sky_snapshot.inputSchema.properties;
+    expect(snapshotInput.facing.description).toContain('N, NE, E, SE, S, SW, W, NW');
+    expect(snapshotInput.maxStars.description).toContain('1 - 200, default 20');
 
     const location = { latitude: 28.4595, longitude: 77.0266, date: '2024-01-25', timezone: 'Asia/Kolkata' };
     for (const [name, args, property] of [
