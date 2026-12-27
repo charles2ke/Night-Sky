@@ -88,12 +88,15 @@ drawn at three times its apparent size so that its phase is visible at panorama 
 
 ## Running locally
 
+Requires Node.js 22 or newer and npm.
+
 ```bash
-npm install
+npm ci
 npm start          # serves the site on http://127.0.0.1:4173
 ```
 
 The app is a static site — `index.html`, `styles.css`, `src/` and `data/` — with no build step.
+The development server is for local use, not production hosting.
 
 ## MCP server
 
@@ -114,7 +117,7 @@ Use the Night Sky astronomy engine from an MCP client with
 The server uses the stdio transport. To run it from a local clone instead:
 
 ```bash
-npm install
+npm ci
 npm run mcp
 ```
 
@@ -141,21 +144,49 @@ Playwright covers rendering, Moon phases, direction changes, coordinate input an
 
 ```bash
 npx playwright install --with-deps chromium
+npm run lint       # JavaScript syntax checks
+npm audit --audit-level=high
 npm test
 ```
 
 Screenshots are written to `test-results/screenshots/` and are uploaded as build artifacts by the
-`Tests` workflow.
+`Tests` workflow. The suite also exercises the MCP server over stdio.
 
 ## Automation
 
-- `.github/workflows/tests.yml` runs the Playwright suite on pushes and pull requests and uploads
-  the screenshots and HTML report.
+- `.github/workflows/tests.yml` checks the locked install, syntax, package contents, audit and
+  Playwright suite on pushes and pull requests. `.github/workflows/codeql.yml` runs code scanning;
+  Dependabot proposes npm and Actions updates weekly.
+- `.github/workflows/publish-mcp.yml` tests before publishing a GitHub release to npm using the
+  repository's `NPM_TOKEN` secret. Publishing fails if the token is not configured.
 
 The site is published by GitHub Pages straight from the repository: set
 **Settings → Pages → Build and deployment → Source** to *Deploy from a branch* and pick `main` /
 `/ (root)`. Everything is plain HTML, CSS and ES modules with relative paths, so no build step is
 needed; the `.nojekyll` marker keeps Pages from running the files through Jekyll.
+
+For staging, deploy the same static files from a separate branch or hosting environment; production
+is the Pages `main` branch. Neither the site nor the MCP server requires application environment
+variables. CI uses `CI` for the Playwright reporter and `NPM_TOKEN` only for publishing. Never put
+credentials in the site: all static files are public. Place-name searches are sent to Open-Meteo;
+coordinates are processed locally and a small built-in place list is used when lookup fails.
+
+### Readiness and operational boundaries
+
+| Checklist area | Status / responsibility |
+| --- | --- |
+| Dependencies | Direct versions and Actions are pinned; `npm ci` uses the lockfile. Audit and Dependabot run in CI; transitive major upgrades depend on upstream compatibility. |
+| Build, lint, tests | No site build is needed; CI checks JavaScript syntax, package contents and browser/MCP paths. CI results and branch protection must be verified in GitHub. Syntax checks are not a full style or semantic linter. |
+| Secrets | Publishing uses a GitHub secret. A full-history secret scan and rotation of any findings remain a maintainer task; a shallow checkout cannot establish that history is clean. |
+| Authentication and authorization | No user accounts or network MCP listener: the MCP process runs locally over stdio with the client's permissions. Do not expose it to untrusted clients without an authenticated, authorized gateway. |
+| Input and scanning | MCP schemas bound coordinates and result sizes; place and galaxy queries are length-limited. CodeQL and dependency audit are configured; maintainers must enable/check GitHub security features and review alerts. |
+| Observability | The static site and local stdio process have no central service or metrics endpoint. Production availability, request logs, metrics, health checks and error tracking are the hosting operator's responsibility; they are not configured here. |
+| Environments | No runtime environment configuration or staging deployment is provided. A separate staging host and production access controls must be configured by the operator. |
+| Release | Use semantic versions and update the changelog; `npm ci` and the lockfile make CI installs repeatable. A published GitHub release triggers the tested npm publish workflow. |
+| Reliability | Geocoding times out after eight seconds and falls back to local places. Retries and graceful server shutdown are not applicable to the static site/local stdio transport; no production load test has been performed. |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
+[CHANGELOG.md](CHANGELOG.md), and [LICENSE](LICENSE).
 
 ## Project layout
 
