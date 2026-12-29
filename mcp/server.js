@@ -60,9 +60,10 @@ const READ_ONLY = { readOnlyHint: true };
 
 const LOCATION_HELP =
   ' Provide either place name OR both latitude and longitude. If both are given, explicit coordinates take precedence.' +
-  " timezone defaults to the place's timezone, then to an estimate from longitude.";
+  ' A resolved place name can supply a timezone; coordinates do not, even when a place name is also provided.' +
+  ' Without a timezone, the offset is estimated from longitude. Provide an explicit timezone when using coordinates.';
 const RECOVERY_HELP =
-  ' If place resolution fails, try providing raw coordinates (latitude, longitude) instead.' +
+  ' If place resolution fails, try providing raw coordinates (latitude, longitude) and an explicit timezone instead.' +
   ' If date/time is invalid, ensure format is YYYY-MM-DD and HH:MM.';
 const PLACE_WHEN_OUTPUT =
   'place (location details: label, latitude, longitude, timeZone, population, source), when (UTC instant and local time: localDate, localTime, utc, utcOffset, timeZone, julianDay)';
@@ -92,7 +93,7 @@ const locationShape = {
     .max(100)
     .optional()
     .describe(
-      'IANA time zone (e.g. "Asia/Kolkata") for the local time; defaults to the place time zone, then to a longitude estimate'
+      'IANA time zone (e.g. "Asia/Kolkata") for the local time; a resolved place name can supply it, otherwise the offset is estimated from longitude. Supply it explicitly when using coordinates'
     ),
 };
 
@@ -230,7 +231,8 @@ server.registerTool(
       'What is above the horizon for a place and moment: the Moon, the naked-eye planets and the brightest named stars, each with altitude and azimuth.' +
       LOCATION_HELP +
       RECOVERY_HELP +
-      ` Returns a JSON object with keys: ${PLACE_WHEN_OUTPUT} plus localSiderealTimeDegrees, facing, moon (phase details with altitude, azimuth, inView), planets and stars (arrays of name, magnitude, altitude, azimuth; stars brightest first), starsAboveMinAltitude (count).`,
+      ` Returns a JSON object with keys: ${PLACE_WHEN_OUTPUT} plus when.localSiderealTimeDegrees, facing, moon (phase details with altitude, azimuth, inView), planets and stars (arrays of name, magnitude, altitude, azimuth; stars brightest first), starsAboveMinAltitude (count).` +
+      ' The Moon is always included; inView indicates whether it meets the altitude and facing filters. starsAboveMinAltitude counts named and unnamed catalogue stars at or above the minimum altitude regardless of facing or maxStars; the sky computation first excludes stars below -2 degrees.',
     annotations: READ_ONLY,
     inputSchema: {
       ...locationShape,
@@ -255,7 +257,7 @@ server.registerTool(
         .min(-90)
         .max(90)
         .default(0)
-        .describe('Ignore objects below this altitude, in degrees (-90 to 90, default 0 = horizon)'),
+        .describe('Filter planets and stars below this altitude, in degrees (-90 to 90, default 0 = horizon); the Moon remains in the response, with inView false if it fails the filter'),
     },
   },
   async (args) => {
@@ -444,7 +446,7 @@ server.registerTool(
     description:
       'The galaxies covered by the site: the whole list, or the facts, summary and image credits for the one whose name matches a query.' +
       ' If no galaxy matches, the error lists the known galaxy names; call again without query to list them.' +
-      ' Returns a JSON object with keys: count and galaxies (id, name, designation, type, constellation, distance) when query is omitted; otherwise query and galaxy (facts, summary, highlights, images with credits and licenses).',
+      ' Returns a JSON object with keys: count and galaxies (id, name, designation, type, constellation, distance) when query is omitted; otherwise query and galaxy (id, name, designation, type, constellation, distance, diameter, magnitude, group, stars, discovery, summary, highlights, images with credits and licenses).',
     annotations: READ_ONLY,
     inputSchema: {
       query: z.string().max(120).optional().describe('Galaxy name or part of one, e.g. "Andromeda"; omit to list every galaxy'),
