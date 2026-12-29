@@ -136,7 +136,12 @@ Tools:
 The sky tools (`moon_phase`, `sky_snapshot`, `visible_constellations`) take a place (`place`, or
 `latitude` and `longitude`, plus an optional IANA `timezone`) and a local `date` and `time`;
 `eclipses`, `on_this_day` and `galaxies` read the bundled catalogues in `data/`. Every tool answers
-with JSON.
+with JSON. Provide either `place` or both `latitude` and `longitude`; if both are given, the explicit
+coordinates take precedence and a supplied place name is not looked up for its time zone. Without an
+explicit `timezone`, only a resolved place name can supply one; otherwise the offset is estimated from
+longitude. Supply an explicit `timezone` when using coordinates, including when retrying a failed place lookup.
+Every tool is registered with `readOnlyHint: true`, and each tool
+description lists its parameter limits, recovery hints and the keys of the JSON it returns.
 
 ## Tests
 

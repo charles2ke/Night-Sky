@@ -54,19 +54,47 @@ function loadCatalog() {
 const round = (value, digits = 2) => Number(value.toFixed(digits));
 const angleDiff = (a, b) => ((((a - b) % 360) + 540) % 360) - 180;
 
+// Every tool only reads bundled catalogues or computes positions, so clients may
+// treat calls as safe to retry and cache.
+const READ_ONLY = { readOnlyHint: true };
+
+const LOCATION_HELP =
+  ' Provide either place name OR both latitude and longitude. If both are given, explicit coordinates take precedence.' +
+  ' A resolved place name can supply a timezone; coordinates do not, even when a place name is also provided.' +
+  ' Without a timezone, the offset is estimated from longitude. Provide an explicit timezone when using coordinates.';
+const RECOVERY_HELP =
+  ' If place resolution fails, try providing raw coordinates (latitude, longitude) and an explicit timezone instead.' +
+  ' If date/time is invalid, ensure format is YYYY-MM-DD and HH:MM.';
+const PLACE_WHEN_OUTPUT =
+  'place (location details: label, latitude, longitude, timeZone, population, source), when (UTC instant and local time: localDate, localTime, utc, utcOffset, timeZone, julianDay)';
+
 const locationShape = {
   place: z
     .string()
     .max(120)
     .optional()
-    .describe('Place name (e.g. "Al Ain, UAE") or raw coordinates ("-24.5, -69.25")'),
-  latitude: z.number().min(-90).max(90).optional().describe('Latitude in degrees, north positive'),
-  longitude: z.number().min(-180).max(180).optional().describe('Longitude in degrees, east positive'),
+    .describe(
+      'Place name (e.g. "Al Ain, UAE") or raw coordinates ("-24.5, -69.25"), max 120 characters; use this OR latitude and longitude'
+    ),
+  latitude: z
+    .number()
+    .min(-90)
+    .max(90)
+    .optional()
+    .describe('Latitude in degrees (-90 to 90), north positive; requires longitude and takes precedence over place'),
+  longitude: z
+    .number()
+    .min(-180)
+    .max(180)
+    .optional()
+    .describe('Longitude in degrees (-180 to 180), east positive; requires latitude and takes precedence over place'),
   timezone: z
     .string()
     .max(100)
     .optional()
-    .describe('IANA time zone for the local time; defaults to the place time zone, then to a longitude estimate'),
+    .describe(
+      'IANA time zone (e.g. "Asia/Kolkata") for the local time; a resolved place name can supply it, otherwise the offset is estimated from longitude. Supply it explicitly when using coordinates'
+    ),
 };
 
 const momentShape = {
@@ -106,7 +134,9 @@ async function resolveMoment(args) {
   const location = await resolveLocation(args);
   const { date, offsetMinutes } = localToUtc(args.date, args.time, location.timezone, location.longitude);
   if (Number.isNaN(date.getTime())) {
-    throw new Error(`Invalid date or time: "${args.date} ${args.time || '00:00'}".`);
+    throw new Error(
+      `Invalid date or time: "${args.date} ${args.time || '00:00'}". Ensure format is YYYY-MM-DD and HH:MM.`
+    );
   }
   return {
     location,
@@ -159,7 +189,10 @@ server.registerTool(
   {
     title: 'Resolve a place',
     description:
-      'Resolve a place name or a "latitude, longitude" string to coordinates, time zone and population, using the same geocoder as the web app.',
+      'Resolve a place name or a "latitude, longitude" string to coordinates, time zone and population, using the same geocoder as the web app.' +
+      ' If a place name cannot be resolved, try a more specific name (e.g. "City, Country") or raw coordinates such as "28.46, 77.03".' +
+      ' Returns a JSON object with key: place (label, latitude, longitude, timeZone, population, source).',
+    annotations: READ_ONLY,
     inputSchema: { query: z.string().min(1).max(120).describe('Place name or "latitude, longitude"') },
   },
   async ({ query }) => jsonResult({ place: describeLocation(await resolvePlace(query)) })
@@ -170,7 +203,11 @@ server.registerTool(
   {
     title: 'Moon phase',
     description:
-      'Phase name, illuminated fraction, age, distance and position of the Moon for a local date and time at a place.',
+      'Phase name, illuminated fraction, age, distance and position of the Moon for a local date and time at a place.' +
+      LOCATION_HELP +
+      RECOVERY_HELP +
+      ` Returns a JSON object with keys: ${PLACE_WHEN_OUTPUT}, moon (phase, illuminationPercent, waxing, ageDays, rightAscension, declination, distanceKm, altitude, azimuth, aboveHorizon).`,
+    annotations: READ_ONLY,
     inputSchema: { ...locationShape, ...momentShape },
   },
   async (args) => {
@@ -191,16 +228,36 @@ server.registerTool(
   {
     title: 'Night sky snapshot',
     description:
-      'What is above the horizon for a place and moment: the Moon, the naked-eye planets and the brightest named stars, each with altitude and azimuth.',
+      'What is above the horizon for a place and moment: the Moon, the naked-eye planets and the brightest named stars, each with altitude and azimuth.' +
+      LOCATION_HELP +
+      RECOVERY_HELP +
+      ` Returns a JSON object with keys: ${PLACE_WHEN_OUTPUT} plus when.localSiderealTimeDegrees, facing, moon (phase details with altitude, azimuth, inView), planets and stars (arrays of name, magnitude, altitude, azimuth; stars brightest first), starsAboveMinAltitude (count).` +
+      ' The Moon is always included; inView indicates whether it meets the altitude and facing filters. starsAboveMinAltitude counts named and unnamed catalogue stars at or above the minimum altitude regardless of facing or maxStars; the sky computation first excludes stars below -2 degrees.',
+    annotations: READ_ONLY,
     inputSchema: {
       ...locationShape,
       ...momentShape,
       facing: z
         .enum(Object.keys(DIRECTIONS))
         .optional()
-        .describe('Restrict the result to the 140° panorama centred on this compass direction'),
-      maxStars: z.number().int().min(1).max(200).default(20).describe('How many of the brightest named stars to return'),
-      minAltitude: z.number().min(-90).max(90).default(0).describe('Ignore objects below this altitude, in degrees'),
+        .describe(
+          'Compass direction (N, NE, E, SE, S, SW, W, NW), restricts result to 140° panorama centered on this direction; omit for all directions'
+        ),
+      maxStars: z
+        .number()
+        .int()
+        .min(1)
+        .max(200)
+        .default(20)
+        .describe(
+          'Number of brightest named stars to return (1 - 200, default 20; higher values increase response size and latency)'
+        ),
+      minAltitude: z
+        .number()
+        .min(-90)
+        .max(90)
+        .default(0)
+        .describe('Filter planets and stars below this altitude, in degrees (-90 to 90, default 0 = horizon); the Moon remains in the response, with inView false if it fails the filter'),
     },
   },
   async (args) => {
@@ -243,11 +300,20 @@ server.registerTool(
   {
     title: 'Visible constellations',
     description:
-      'Constellations whose figures are above the horizon for a place and moment, with the altitude and azimuth of their centre.',
+      'Constellations whose figures are above the horizon for a place and moment, with the altitude and azimuth of their centre.' +
+      LOCATION_HELP +
+      RECOVERY_HELP +
+      ` Returns a JSON object with keys: ${PLACE_WHEN_OUTPUT}, constellations (array of abbreviation, altitude, azimuth, fractionAboveHorizon, highest first).`,
+    annotations: READ_ONLY,
     inputSchema: {
       ...locationShape,
       ...momentShape,
-      minAltitude: z.number().min(-90).max(90).default(0).describe('Ignore constellations centred below this altitude'),
+      minAltitude: z
+        .number()
+        .min(-90)
+        .max(90)
+        .default(0)
+        .describe('Ignore constellations centred below this altitude, in degrees (-90 to 90, default 0 = horizon)'),
     },
   },
   async (args) => {
@@ -296,7 +362,10 @@ server.registerTool(
   {
     title: 'Solar and lunar eclipses',
     description:
-      'Upcoming and past eclipses from the same NASA-derived catalogue as the eclipses page, split around a reference date.',
+      'Upcoming and past eclipses from the same NASA-derived catalogue as the eclipses page, split around a reference date.' +
+      ' If the date is invalid, ensure format is YYYY-MM-DD.' +
+      ' Returns a JSON object with keys: catalogue (source, note, entries), reference (date, kind), upcoming and past (arrays of date, dateLabel, greatestEclipseUtc, kind, type, emoji, magnitude, duration, regions, notes, daysFromReference), totals (upcoming, past).',
+    annotations: READ_ONLY,
     inputSchema: {
       kind: z.enum(['all', 'solar', 'lunar']).default('all').describe('Restrict the catalogue to one kind of eclipse'),
       date: z
@@ -304,8 +373,8 @@ server.registerTool(
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional()
         .describe('Reference date as YYYY-MM-DD (defaults to today, UTC)'),
-      upcoming: z.number().int().min(0).max(50).default(5).describe('How many future eclipses to return'),
-      past: z.number().int().min(0).max(50).default(3).describe('How many past eclipses to return'),
+      upcoming: z.number().int().min(0).max(50).default(5).describe('How many future eclipses to return (0 - 50, default 5)'),
+      past: z.number().int().min(0).max(50).default(3).describe('How many past eclipses to return (0 - 50, default 3)'),
     },
   },
   async (args) => {
@@ -344,10 +413,13 @@ server.registerTool(
   {
     title: 'On this day',
     description:
-      'World events that share a month and day with the given date and happened on or before it, exactly as the "On this day" section of the site shows them.',
+      'World events that share a month and day with the given date and happened on or before it, exactly as the "On this day" section of the site shows them.' +
+      ' If the date is invalid, ensure format is YYYY-MM-DD.' +
+      ' Returns a JSON object with keys: catalogue (source, note, entries), date, dayLabel, events (array of date, year, category, title, description, most recent first).',
+    annotations: READ_ONLY,
     inputSchema: {
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Date as YYYY-MM-DD'),
-      limit: z.number().int().min(1).max(50).default(6).describe('How many events to return, most recent first'),
+      limit: z.number().int().min(1).max(50).default(6).describe('How many events to return, most recent first (1 - 50, default 6)'),
     },
   },
   async (args) => {
@@ -372,7 +444,10 @@ server.registerTool(
   {
     title: 'Galaxy guide',
     description:
-      'The galaxies covered by the site: the whole list, or the facts, summary and image credits for the one whose name matches a query.',
+      'The galaxies covered by the site: the whole list, or the facts, summary and image credits for the one whose name matches a query.' +
+      ' If no galaxy matches, the error lists the known galaxy names; call again without query to list them.' +
+      ' Returns a JSON object with keys: count and galaxies (id, name, designation, type, constellation, distance) when query is omitted; otherwise query and galaxy (id, name, designation, type, constellation, distance, diameter, magnitude, group, stars, discovery, summary, highlights, images with credits and licenses).',
+    annotations: READ_ONLY,
     inputSchema: {
       query: z.string().max(120).optional().describe('Galaxy name or part of one, e.g. "Andromeda"; omit to list every galaxy'),
     },
