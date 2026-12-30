@@ -1,5 +1,7 @@
 # Night Sky
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-charles2ke-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/charles2ke)
+
 A small web app that reconstructs the night sky for **any date and any place**: the stars,
 constellations, the naked-eye planets and the Moon (with its correct phase), drawn as a wide
 panorama in the style described by the
